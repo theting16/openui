@@ -18,6 +18,15 @@ function containerFor(nextToken: string): JsonObject | JsonValue[] {
   return isArrayIndex(nextToken) ? [] : {};
 }
 
+function setOwn(object: JsonObject, key: string, value: JsonObject | JsonValue): void {
+  Object.defineProperty(object, key, {
+    configurable: true,
+    enumerable: true,
+    value,
+    writable: true,
+  });
+}
+
 export function applyDataModelUpdate(
   current: JsonObject,
   path: string | undefined,
@@ -51,9 +60,11 @@ export function applyDataModelUpdate(
       }
       cursor = child as JsonObject | JsonValue[];
     } else {
-      const existing = cursor[token];
+      const existing = Object.prototype.hasOwnProperty.call(cursor, token)
+        ? cursor[token]
+        : undefined;
       if (existing == null || typeof existing !== "object") {
-        cursor[token] = containerFor(nextToken);
+        setOwn(cursor, token, containerFor(nextToken));
       }
       const child = cursor[token];
       if (child == null || typeof child !== "object") {
@@ -72,7 +83,7 @@ export function applyDataModelUpdate(
   } else if (value === null) {
     delete cursor[leaf];
   } else {
-    cursor[leaf] = value;
+    setOwn(cursor, leaf, value);
   }
 
   return root;

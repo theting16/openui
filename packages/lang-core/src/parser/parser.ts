@@ -405,8 +405,40 @@ function buildResult(
 
 /** Text that starts an OpenUI Lang statement (`name =` or `$name =`). */
 const STATEMENT_START = /^\s*\$?[A-Za-z_]\w*\s*=(?!=)/;
-/** A line that starts with ```, then an optional tag and the rest of the line. */
-const FENCE_LINE = /^[ \t]*```[ \t]*([\w.+-]*)[ \t]*(.*?)[ \t]*\r?$/;
+
+/** Parse a code-fence opener without applying a backtracking expression to input text. */
+function parseFenceLine(line: string): { tag: string; rest: string } | null {
+  let start = 0;
+  while (line[start] === " " || line[start] === "\t") start++;
+  if (!line.startsWith("```", start)) return null;
+  start += 3;
+  while (line[start] === " " || line[start] === "\t") start++;
+
+  const tagStart = start;
+  while (start < line.length) {
+    const char = line[start]!;
+    if (
+      (char >= "a" && char <= "z") ||
+      (char >= "A" && char <= "Z") ||
+      (char >= "0" && char <= "9") ||
+      char === "_" ||
+      char === "." ||
+      char === "+" ||
+      char === "-"
+    ) {
+      start++;
+    } else {
+      break;
+    }
+  }
+  const tag = line.slice(tagStart, start);
+  while (line[start] === " " || line[start] === "\t") start++;
+
+  let end = line.length;
+  if (line[end - 1] === "\r") end--;
+  while (end > start && (line[end - 1] === " " || line[end - 1] === "\t")) end--;
+  return { tag, rest: line.slice(start, end) };
+}
 
 /** Code on a fence opener's line (```openui root = ... or ```root = ...), or null. */
 function openerCode(tag: string, rest: string): string | null {
@@ -442,7 +474,7 @@ export function stripFences(input: string): string {
   let script = false;
   const scan = { open: false, depth: 0 };
   for (const line of input.split("\n")) {
-    const fence = scan.open ? null : FENCE_LINE.exec(line);
+    const fence = scan.open ? null : parseFenceLine(line);
     if (!fence) {
       if (script) continue;
       (body ?? outside).push(line);
@@ -454,7 +486,7 @@ export function stripFences(input: string): string {
       continue;
     }
     scan.depth = 0; // a fence line ends any statement
-    const [, tag = "", rest = ""] = fence;
+    const { tag, rest } = fence;
     if (body !== null) {
       // Any fence line closes an open fence; what follows it on that line is ignored.
       if (!script) blocks.push(body.join("\n"));

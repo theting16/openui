@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStreamParser, parse } from "../parser";
+import { createStreamParser, parse, stripFences } from "../parser";
 import type { ParamMap } from "../types";
 
 // ── Test schema ──────────────────────────────────────────────────────────────
@@ -237,6 +237,10 @@ describe("orphaned statements", () => {
 });
 
 describe("markdown fences and multiline comments in strings", () => {
+  it("extracts fenced OpenUI programs with tagged and indented openers", () => {
+    expect(stripFences('  ```openui  \nroot = Title("hello")\n```')).toBe('root = Title("hello")');
+  });
+
   it("preserves js markdown fences inside strings", () => {
     const code = 'root = Title("```js\\nconsole.log(\\"Hello World\\");\\n```")';
     const result = parse(code, schema);

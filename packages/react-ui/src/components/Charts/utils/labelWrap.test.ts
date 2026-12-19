@@ -16,6 +16,9 @@ describe("parseLineHeight", () => {
   it("falls back to 1.2× when no line-height is given (14px → 17)", () => {
     expect(parseLineHeight("400 14px Inter")).toBe(17);
   });
+  it("handles long malformed font strings without regex backtracking", () => {
+    expect(parseLineHeight("400 12" + "0".repeat(50_000))).toBe(15);
+  });
 });
 
 describe("truncateToWidth (single-line ellipsis)", () => {

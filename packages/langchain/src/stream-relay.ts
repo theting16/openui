@@ -103,7 +103,8 @@ export function streamOpenUI({
   };
 
   const headers = buildHeaders(apiKey);
-  const baseUrl = apiUrl.replace(/\/+$/, "");
+  let baseUrl = apiUrl;
+  while (baseUrl.endsWith("/")) baseUrl = baseUrl.slice(0, -1);
   const threadId = createId();
   let threadCreated = false;
   let threadCleanupPromise: Promise<void> | undefined;

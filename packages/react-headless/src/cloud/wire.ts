@@ -77,7 +77,8 @@ export function nextCursorOf(envelope: CloudListEnvelope<unknown>): string | und
  * lives there, never here.
  */
 export function cloudRequest(fetchImpl: typeof fetch, baseUrl: string) {
-  const base = baseUrl.replace(/\/+$/, "");
+  let base = baseUrl;
+  while (base.endsWith("/")) base = base.slice(0, -1);
   return async (path: string, init?: RequestInit): Promise<Response> => {
     const res = await fetchImpl(`${base}${path}`, {
       ...init,

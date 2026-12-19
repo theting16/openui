@@ -74,6 +74,9 @@ describe("validate", () => {
     const rules = [{ type: "email" }];
     expect(validate("bad-email", rules)).toBe("Please enter a valid email");
     expect(validate("test@email.com", rules)).toBeUndefined();
+    expect(validate("test@@email.com", rules)).toBe("Please enter a valid email");
+    expect(validate("test@ email.com", rules)).toBe("Please enter a valid email");
+    expect(validate(`!@!.${"!. ".repeat(50_000)}`, rules)).toBe("Please enter a valid email");
   });
 
   it("validates min/max with numeric arguments", () => {

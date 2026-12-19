@@ -75,8 +75,8 @@ export async function POST(req: NextRequest) {
     session = entry.session;
     modelFallbackMessage = entry.modelFallbackMessage;
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return new Response(JSON.stringify({ error: message }), {
+    console.error("Failed to initialize Pi session", err);
+    return new Response(JSON.stringify({ error: "Unable to initialize the chat session" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
     });
