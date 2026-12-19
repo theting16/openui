@@ -476,12 +476,14 @@ describe("A2UI data model bridge", () => {
     expect(model).toEqual({ replaced: true });
   });
 
-  it("treats prototype-related JSON Pointer segments as ordinary own keys", () => {
-    const updated = applyDataModelUpdate({}, "/__proto__/polluted", true);
-    expect(Object.getPrototypeOf(updated)).toBe(Object.prototype);
+  it("rejects prototype-related JSON Pointer segments", () => {
+    expect(() => applyDataModelUpdate({}, "/__proto__/polluted", true)).toThrow(
+      'JSON Pointer cannot update the "__proto__" property',
+    );
     expect(Object.prototype).not.toHaveProperty("polluted");
-    expect(Object.hasOwn(updated, "__proto__")).toBe(true);
-    expect((updated["__proto__"] as Record<string, unknown>)["polluted"]).toBe(true);
+    expect(() => applyDataModelUpdate({}, "/safe/__proto__", true)).toThrow(
+      'JSON Pointer cannot update the "__proto__" property',
+    );
   });
 
   it("converts A2UI data-model keys to Lang bindings and unwraps form state", () => {

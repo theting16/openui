@@ -60,6 +60,9 @@ export function applyDataModelUpdate(
       }
       cursor = child as JsonObject | JsonValue[];
     } else {
+      if (token === "__proto__") {
+        throw new Error('JSON Pointer cannot update the "__proto__" property');
+      }
       const existing = Object.prototype.hasOwnProperty.call(cursor, token)
         ? cursor[token]
         : undefined;
@@ -83,6 +86,9 @@ export function applyDataModelUpdate(
   } else if (value === null) {
     delete cursor[leaf];
   } else {
+    if (leaf === "__proto__") {
+      throw new Error('JSON Pointer cannot update the "__proto__" property');
+    }
     setOwn(cursor, leaf, value);
   }
 
