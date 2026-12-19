@@ -29,6 +29,14 @@ export function parseRules(rules: unknown): ParsedRule[] {
 
 export type ValidatorFn = (value: unknown, arg?: number | string) => string | undefined;
 
+function isValidEmail(value: string): boolean {
+  const at = value.indexOf("@");
+  if (at <= 0 || at !== value.lastIndexOf("@") || at === value.length - 1) return false;
+  if (/\s/.test(value)) return false;
+  const dot = value.indexOf(".", at + 1);
+  return dot > at + 1 && dot < value.length - 1;
+}
+
 function isEmpty(value: unknown): boolean {
   if (value === null || value === undefined || value === "") return true;
   if (Array.isArray(value) && value.length === 0) return true;
@@ -63,7 +71,7 @@ export const builtInValidators: Record<string, ValidatorFn> = {
   email: (value) => {
     if (isEmpty(value)) return undefined;
     if (typeof value !== "string") return "Please enter a valid email";
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? undefined : "Please enter a valid email";
+    return isValidEmail(value) ? undefined : "Please enter a valid email";
   },
 
   url: (value) => {

@@ -52,7 +52,15 @@ export function loadAllowlistedProjectEnv(
 const ENV_VAR_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 function isKeyLine(line: string, name: string): boolean {
-  return new RegExp(`^\\s*#?\\s*${name}\\s*=`).test(line);
+  let start = line.length - line.trimStart().length;
+  if (line[start] === "#") {
+    start++;
+    while (line[start] !== undefined && line[start]!.trim() === "") start++;
+  }
+  if (!line.startsWith(name, start)) return false;
+  start += name.length;
+  while (line[start] !== undefined && line[start]!.trim() === "") start++;
+  return line[start] === "=";
 }
 
 /** POSIX-style env names: letters, digits, underscores; must not start with a digit. */

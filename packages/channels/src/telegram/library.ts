@@ -33,6 +33,42 @@ const isElement = (n: unknown): n is ElementNode =>
 
 const asText = (v: unknown) => (v == null ? "" : String(v));
 
+function nextMatches(text: string, match: string): Int32Array {
+  const next = new Int32Array(text.length + 1);
+  next[text.length] = -1;
+  let closest = -1;
+  for (let i = text.length - 1; i >= 0; i--) {
+    if (text.startsWith(match, i)) closest = i;
+    next[i] = closest;
+  }
+  return next;
+}
+
+function nextWhitespace(text: string): Int32Array {
+  const next = new Int32Array(text.length + 1);
+  next[text.length] = -1;
+  let closest = -1;
+  for (let i = text.length - 1; i >= 0; i--) {
+    if (text[i]!.trim() === "") closest = i;
+    next[i] = closest;
+  }
+  return next;
+}
+
+function nextLineBreak(text: string): Int32Array {
+  const next = new Int32Array(text.length + 1);
+  next[text.length] = -1;
+  let closest = -1;
+  for (let i = text.length - 1; i >= 0; i--) {
+    const char = text[i]!;
+    if (char === "\n" || char === "\r" || char === "\u2028" || char === "\u2029") {
+      closest = i;
+    }
+    next[i] = closest;
+  }
+  return next;
+}
+
 /**
  * Convert light inline markdown (*bold* / **bold**, _italic_, `code`,
  * [label](url)) into Telegram RichText (a string, a typed node, or an array).
@@ -40,15 +76,71 @@ const asText = (v: unknown) => (v == null ? "" : String(v));
 export function richText(input: unknown): any {
   const s = asText(input);
   const parts: any[] = [];
-  const re = /\*\*(.+?)\*\*|\*(.+?)\*|_(.+?)_|`(.+?)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  const nextBold = nextMatches(s, "**");
+  const nextStar = nextMatches(s, "*");
+  const nextItalic = nextMatches(s, "_");
+  const nextCode = nextMatches(s, "`");
+  const nextLinkEnd = nextMatches(s, "](");
+  const nextParen = nextMatches(s, ")");
+  const nextSpace = nextWhitespace(s);
+  const nextBreak = nextLineBreak(s);
   let last = 0;
-  for (let m = re.exec(s); m; m = re.exec(s)) {
-    if (m.index > last) parts.push(s.slice(last, m.index));
-    if (m[1] !== undefined || m[2] !== undefined) parts.push({ type: "bold", text: m[1] ?? m[2] });
-    else if (m[3] !== undefined) parts.push({ type: "italic", text: m[3] });
-    else if (m[4] !== undefined) parts.push({ type: "code", text: m[4] });
-    else parts.push({ type: "url", text: m[5], url: m[6] });
-    last = m.index + m[0].length;
+  let i = 0;
+  while (i < s.length) {
+    let end = -1;
+    let part: unknown;
+
+    if (s.startsWith("**", i)) {
+      const close = nextBold[i + 2] ?? -1;
+      if (close > i + 2 && (nextBreak[i + 2]! < 0 || nextBreak[i + 2]! >= close)) {
+        end = close + 2;
+        part = { type: "bold", text: s.slice(i + 2, close) };
+      }
+    }
+    if (end < 0 && s[i] === "*") {
+      const close = nextStar[i + 1] ?? -1;
+      if (close > i + 1 && (nextBreak[i + 1]! < 0 || nextBreak[i + 1]! >= close)) {
+        end = close + 1;
+        part = { type: "bold", text: s.slice(i + 1, close) };
+      }
+    }
+    if (end < 0 && s[i] === "_") {
+      const close = nextItalic[i + 1] ?? -1;
+      if (close > i + 1 && (nextBreak[i + 1]! < 0 || nextBreak[i + 1]! >= close)) {
+        end = close + 1;
+        part = { type: "italic", text: s.slice(i + 1, close) };
+      }
+    }
+    if (end < 0 && s[i] === "`") {
+      const close = nextCode[i + 1] ?? -1;
+      if (close > i + 1 && (nextBreak[i + 1]! < 0 || nextBreak[i + 1]! >= close)) {
+        end = close + 1;
+        part = { type: "code", text: s.slice(i + 1, close) };
+      }
+    }
+    if (end < 0 && s[i] === "[") {
+      const labelEnd = nextLinkEnd[i + 1] ?? -1;
+      const urlStart = labelEnd + 2;
+      const urlEnd = nextParen[urlStart] ?? -1;
+      const whitespace = nextSpace[urlStart] ?? -1;
+      if (labelEnd > i + 1 && urlEnd > urlStart && (whitespace < 0 || whitespace >= urlEnd)) {
+        end = urlEnd + 1;
+        part = {
+          type: "url",
+          text: s.slice(i + 1, labelEnd),
+          url: s.slice(urlStart, urlEnd),
+        };
+      }
+    }
+
+    if (end < 0) {
+      i++;
+      continue;
+    }
+    if (i > last) parts.push(s.slice(last, i));
+    parts.push(part);
+    last = end;
+    i = end;
   }
   if (last < s.length) parts.push(s.slice(last));
   if (!parts.length) return "";
