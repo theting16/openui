@@ -83,24 +83,8 @@ const PLACEHOLDER_TEXT = "Designing your card…";
 /** Strip a Markdown code fence if the model wrapped its program in one. */
 function stripFences(s: string): string {
   const trimmed = s.trim();
-  if (!trimmed.startsWith("```")) return trimmed;
-
-  const openingEnd = trimmed.indexOf("\n");
-  if (openingEnd < 0) return trimmed;
-  const language = trimmed.slice(3, openingEnd).trim();
-  for (const char of language) {
-    if (!(
-      (char >= "a" && char <= "z") ||
-      (char >= "A" && char <= "Z") ||
-      (char >= "0" && char <= "9") ||
-      char === "_" ||
-      char === "-"
-    )) {
-      return trimmed;
-    }
-  }
-  if (!trimmed.endsWith("\n```")) return trimmed;
-  return trimmed.slice(openingEnd + 1, -4).trim();
+  const fenced = trimmed.match(/^```(?:[\w-]+)?\s*\n([\s\S]*?)\n```$/);
+  return (fenced ? fenced[1] : trimmed).trim();
 }
 
 /**

@@ -26,40 +26,15 @@ const measure = (ctx: CanvasRenderingContext2D, s: string): number => ctx.measur
  * ("400 12px/1.25 Inter"); falls back to the browser default (1.2×).
  */
 export function parseLineHeight(fontShorthand: string): number {
-  const fontSize = readNumberBeforeUnit(fontShorthand, "px") ?? 12;
-  const slash = fontShorthand.indexOf("/");
-  if (slash < 0) return Math.ceil(fontSize * 1.2);
+  const sizeMatch = fontShorthand.match(/(\d+(?:\.\d+)?)px/);
+  const fontSize = sizeMatch ? parseFloat(sizeMatch[1]!) : 12;
 
-  const lineHeight = readNumber(fontShorthand, slash + 1);
-  if (!lineHeight) return Math.ceil(fontSize * 1.2);
-  return lineHeight.unit === "px" ? lineHeight.value : Math.ceil(fontSize * lineHeight.value);
-}
+  const lhMatch = fontShorthand.match(/\/(\d+(?:\.\d+)?)(px)?/);
+  if (!lhMatch) return Math.ceil(fontSize * 1.2);
 
-function readNumber(
-  text: string,
-  start: number,
-): { value: number; end: number; unit: string } | undefined {
-  let end = start;
-  while (end < text.length && text.charCodeAt(end) >= 48 && text.charCodeAt(end) <= 57) end++;
-  if (text[end] === ".") {
-    end++;
-    while (end < text.length && text.charCodeAt(end) >= 48 && text.charCodeAt(end) <= 57) end++;
-  }
-  if (end === start || text[end - 1] === ".") return undefined;
-  const value = Number(text.slice(start, end));
-  if (!Number.isFinite(value)) return undefined;
-  return { value, end, unit: text.slice(end, end + 2) === "px" ? "px" : "" };
-}
-
-function readNumberBeforeUnit(text: string, unit: string): number | undefined {
-  for (let i = 0; i < text.length; i++) {
-    const number = readNumber(text, i);
-    if (number) {
-      if (text.startsWith(unit, number.end)) return number.value;
-      i = number.end - 1;
-    }
-  }
-  return undefined;
+  const lhValue = parseFloat(lhMatch[1]!);
+  const hasPxUnit = !!lhMatch[2];
+  return hasPxUnit ? lhValue : Math.ceil(fontSize * lhValue);
 }
 
 /** Trim `line` and append an ellipsis so it fits within `maxWidth`. */

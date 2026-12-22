@@ -18,15 +18,6 @@ function containerFor(nextToken: string): JsonObject | JsonValue[] {
   return isArrayIndex(nextToken) ? [] : {};
 }
 
-function setOwn(object: JsonObject, key: string, value: JsonObject | JsonValue): void {
-  Object.defineProperty(object, key, {
-    configurable: true,
-    enumerable: true,
-    value,
-    writable: true,
-  });
-}
-
 export function applyDataModelUpdate(
   current: JsonObject,
   path: string | undefined,
@@ -60,14 +51,9 @@ export function applyDataModelUpdate(
       }
       cursor = child as JsonObject | JsonValue[];
     } else {
-      if (token === "__proto__") {
-        throw new Error('JSON Pointer cannot update the "__proto__" property');
-      }
-      const existing = Object.prototype.hasOwnProperty.call(cursor, token)
-        ? cursor[token]
-        : undefined;
+      const existing = cursor[token];
       if (existing == null || typeof existing !== "object") {
-        setOwn(cursor, token, containerFor(nextToken));
+        cursor[token] = containerFor(nextToken);
       }
       const child = cursor[token];
       if (child == null || typeof child !== "object") {
@@ -86,10 +72,7 @@ export function applyDataModelUpdate(
   } else if (value === null) {
     delete cursor[leaf];
   } else {
-    if (leaf === "__proto__") {
-      throw new Error('JSON Pointer cannot update the "__proto__" property');
-    }
-    setOwn(cursor, leaf, value);
+    cursor[leaf] = value;
   }
 
   return root;

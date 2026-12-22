@@ -19,8 +19,7 @@ describe("server rendering", () => {
     const { body } = render(Renderer, {
       props: { library, response: null, onAction, onStateUpdate },
     });
-    expect(body).not.toContain("<button");
-    expect(body).not.toContain("hello");
+    expect(body.replace(/<!--[^]*?-->/g, "")).toBe("");
     expect(onAction).not.toHaveBeenCalled();
     expect(onStateUpdate).not.toHaveBeenCalled();
   });

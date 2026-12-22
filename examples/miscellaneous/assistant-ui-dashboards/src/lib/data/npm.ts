@@ -15,7 +15,7 @@ type Range = { downloads: { day: string; downloads: number }[] };
 function dailyDownloads(name: string, from: string, to: string, signal: AbortSignal) {
   return cached(`npm:dl:${name}:${from}:${to}`, 10 * 60_000, async () => {
     const { data } = await fetchJson<Range>(
-      `https://api.npmjs.org/downloads/range/${from}:${to}/${encodeURIComponent(name).replaceAll("%40", "@")}`,
+      `https://api.npmjs.org/downloads/range/${from}:${to}/${encodeURIComponent(name).replace("%40", "@")}`,
       { signal, source: "npm" },
     );
     if (!data) notFound(`There's no npm package named ${name}`);
@@ -165,7 +165,7 @@ export const npmTools = {
       const name = text(args.name ?? args.package, "react");
       return cached(`npm:pkg:${name}`, 10 * 60_000, async () => {
         const { data } = await fetchJson<Packument>(
-          `https://registry.npmjs.org/${encodeURIComponent(name).replaceAll("%40", "@")}`,
+          `https://registry.npmjs.org/${encodeURIComponent(name).replace("%40", "@")}`,
           { signal, source: "the npm registry" },
         );
         if (!data) notFound(`There's no npm package named ${name}`);

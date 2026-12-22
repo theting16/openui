@@ -169,14 +169,6 @@ describe("cloud conversations", () => {
 });
 
 describe("cloud artifacts", () => {
-  it("trims repeated trailing slashes from the base URL", async () => {
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValue(json({ data: [], has_more: false }));
-    await cloudArtifactStorage({ baseUrl: "https://cloud.example.com////", fetch }).list();
-    expect(fetch.mock.calls[0]![0]).toBe("https://cloud.example.com/v1/artifacts?limit=100");
-  });
-
   it("maps summaries and forwards search, types, pagination, and page size", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
       json({

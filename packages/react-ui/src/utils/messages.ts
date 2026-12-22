@@ -34,33 +34,17 @@ export function readMessage(raw: string, streaming = false): ParsedMessage {
   if (raw.includes("]]>openui:")) return parsed;
   let content = parsed.content;
   let context: unknown = null;
-  const contextOpen = content.indexOf("<context>");
-  const contextClose = content.lastIndexOf("</context>");
-  if (
-    contextOpen >= 0 &&
-    contextClose >= contextOpen + "<context>".length &&
-    content.slice(contextClose + "</context>".length).trim() === ""
-  ) {
-    const contextText = content.slice(contextOpen + "<context>".length, contextClose);
-    context = contextText;
-    content = content.slice(0, contextOpen).trimEnd();
+  const contextMatch = content.match(/<context>([\s\S]*)<\/context>\s*$/);
+  if (contextMatch) {
+    context = contextMatch[1];
+    content = content.slice(0, contextMatch.index).trimEnd();
     try {
-      context = JSON.parse(contextText);
+      context = JSON.parse(contextMatch[1]!);
     } catch {
       // Not JSON: keep the raw text, like parseMessage.
     }
   }
-  if (content.startsWith("<content")) {
-    const openingEnd = content.indexOf(">");
-    const closingStart = content.lastIndexOf("</content>");
-    if (
-      openingEnd >= 0 &&
-      closingStart >= openingEnd + 1 &&
-      content.slice(closingStart + "</content>".length).trim() === ""
-    ) {
-      content = content.slice(openingEnd + 1, closingStart);
-    }
-  }
+  content = content.match(/^<content[^>]*>([\s\S]*)<\/content>\s*$/)?.[1] ?? content;
   return { ...parsed, content, context };
 }
 

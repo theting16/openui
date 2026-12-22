@@ -57,8 +57,9 @@ async function handleChat(req, res) {
     stream = runner.toReadableStream();
     await Promise.race([runner.emitted("chunk"), runner.done()]);
   } catch (error) {
-    console.error("Failed to start chat completion", error);
-    return sendJson(res, error.status ?? 500, { error: "Unable to start chat completion" });
+    return sendJson(res, error.status ?? 500, {
+      error: error instanceof Error ? error.message : String(error),
+    });
   }
 
   // Every completion's chunks, one JSON object per line.
@@ -99,6 +100,6 @@ createServer((req, res) => {
   handle(req, res).catch((error) => {
     console.error(error);
     if (res.headersSent) return res.end();
-    sendJson(res, 500, { error: "Internal server error" });
+    sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
   });
 }).listen(port, "127.0.0.1", () => console.log(`Listening on http://127.0.0.1:${port}`));

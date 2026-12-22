@@ -74,8 +74,7 @@ export function cloudArtifactStorage({
   cacheQueryResults = true,
 }: CloudArtifactStorageOptions): ArtifactStorage {
   const request = cloudRequest(fetchImpl, baseUrl);
-  let base = baseUrl;
-  while (base.endsWith("/")) base = base.slice(0, -1);
+  const base = baseUrl.replace(/\/+$/, "");
 
   return {
     /** GET /v1/artifacts?[name=][kind=…]&limit[&after=]. Omitting the
